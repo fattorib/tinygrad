@@ -139,6 +139,8 @@ def memory_coalescing(sink:UOp, ctx:Renderer) -> UOp:
     if ctx.target.device == "DSP":
       lengths = [128,64,32,16,8,4]
       must_divide = False
+    elif buf.dtype in (dtypes.float,dtypes.int, dtypes.uint) and ctx.supports_float8:
+      lengths = [8,4,2]
     elif buf.dtype in (dtypes.float, dtypes.half, dtypes.int, dtypes.uint, *dtypes.fp8s) and ctx.supports_float4:
       # TODO: a better way to get this than ctx
       lengths = [8,4,2] if buf.dtype == dtypes.half and getenv("ALLOW_HALF8") else [4,2]
@@ -162,6 +164,5 @@ def memory_coalescing(sink:UOp, ctx:Renderer) -> UOp:
           ld = idx.load(arg=ld_arg)
           for i,g in enumerate(grp):
             for oo in g: replacements[oo] = ld.index(i)
-
   # apply
   return sink.substitute(replacements, name="memory coalescing")
